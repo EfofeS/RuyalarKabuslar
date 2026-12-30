@@ -233,7 +233,7 @@ public static class TestGroundBuilder
         return visual;
     }
 
-    static HeavyBlinkHook CreateBlink()
+    public static HeavyBlinkHook CreateBlink()
     {
         var canvas = new GameObject("Blink Canvas", typeof(Canvas)).GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;

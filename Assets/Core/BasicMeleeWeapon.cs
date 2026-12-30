@@ -22,7 +22,7 @@ public class BasicMeleeWeapon : BaseWeapon
             arc.transform.localPosition = Vector3.right * (reach * facing);
             arc.transform.localScale = new Vector3(facing, 1, 1);
         }
-        var filter = new ContactFilter2D();
+        var filter = new ContactFilter2D { useTriggers = true };
         filter.SetLayerMask(targets);
         var center = (Vector2)transform.position + Vector2.right * (reach * facing);
         Physics2D.OverlapBox(center, size, 0, filter, hits);

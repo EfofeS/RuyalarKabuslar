@@ -21,6 +21,19 @@ public class PlayerController : MonoBehaviour, IDamageable
     public bool Flashing => Time.time < protectedUntil;
     public float JumpMultiplier { get; set; } = 1;
 
+    public void RestoreCheckpointHealth(int value)
+    {
+        Health = Mathf.Clamp(value, 1, maxHealth);
+        protectedUntil = Time.time + invulnerability;
+    }
+
+    public bool HealOne()
+    {
+        if (Health <= 0 || Health >= maxHealth) return false;
+        Health++;
+        return true;
+    }
+
     public void RestoreHealth()
     {
         Health = maxHealth;
@@ -77,7 +90,7 @@ public class PlayerController : MonoBehaviour, IDamageable
             traversal.Tick(Time.deltaTime);
             if (traversal.MotionState != null) return;
         }
-        attackQueued |= Mouse.current?.leftButton.wasPressedThisFrame == true;
+        attackQueued |= weapon && weapon.ReadAttack();
         var k = Keyboard.current;
         axis = k == null ? 0 : k.dKey.ReadValue() - k.aKey.ReadValue();
         held = k != null && k.spaceKey.isPressed;
@@ -113,7 +126,11 @@ public class PlayerController : MonoBehaviour, IDamageable
         for (int i = 0; i < count; i++)
         {
             var n = contacts[i].normal;
-            if (n.y > .65f && v.y <= .1f) ground = true;
+            if (n.y > .65f)
+            {
+                var support = contacts[i].collider.attachedRigidbody;
+                if (v.y <= .1f || (support && v.y <= support.linearVelocity.y + .2f)) ground = true;
+            }
             if (Mathf.Abs(n.x) > .8f) wall = n.x > 0 ? 1 : -1;
         }
         if (ground && !wasGrounded) Landed?.Invoke();

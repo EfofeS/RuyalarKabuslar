@@ -45,6 +45,15 @@ public class PassiveManager : MonoBehaviour
         if (player) pick.Attach(player);
     }
 
+    public void RestoreCount(int count)
+    {
+        while (picks.Count > Mathf.Max(0, count))
+        {
+            if (player) Latest.Detach(player);
+            picks.RemoveAt(picks.Count - 1);
+        }
+    }
+
     public float ModifySpeed(float speed)
     {
         foreach (var pick in picks) speed = pick.ModifySpeed(speed);

@@ -8,6 +8,9 @@ public class RopeSwing : BaseAbility
 {
     public Transform anchor, rope, boot;
     public BaseEnemy target;
+    // A route with multiple ropes can supply a different enemy for each kick.
+    public bool routeRope;
+    public System.Func<BaseEnemy> findTarget;
     public UnityEvent knockout = new();
     [Min(.1f)] public float length = 6;
     public float kickSpeed = 19;
@@ -30,10 +33,10 @@ public class RopeSwing : BaseAbility
     {
         body = GetComponent<Rigidbody2D>();
         player = GetComponent<PlayerController>();
-        victim = target.GetComponent<Collider2D>();
+        if (target) victim = target.GetComponent<Collider2D>();
         Vector2 initial = rope.position - anchor.position;
         angle = Mathf.Atan2(initial.x, -initial.y);
-        target.died.AddListener(ScheduleRetry);
+        if (!routeRope) target.died.AddListener(ScheduleRetry);
     }
 
     void ScheduleRetry() => retryAt = Time.time + 3;
@@ -92,7 +95,13 @@ public class RopeSwing : BaseAbility
                 attached = kickQueued = false;
                 flight = .48f;
                 boot.gameObject.SetActive(true);
-                launch = ((Vector2)target.transform.position - body.position).normalized * kickSpeed;
+                if (routeRope)
+                {
+                    target = findTarget?.Invoke();
+                    victim = target ? target.GetComponent<Collider2D>() : null;
+                }
+                launch = target ? ((Vector2)target.transform.position - body.position).normalized * kickSpeed
+                                : Vector2.right * kickSpeed;
             }
             else if (release)
             {
@@ -108,7 +117,7 @@ public class RopeSwing : BaseAbility
         }
         body.linearVelocity = launch;
         flight -= dt;
-        if (victim.isActiveAndEnabled && victim.bounds.SqrDistance(boot.position) < .49f)
+        if (victim && victim.isActiveAndEnabled && victim.bounds.SqrDistance(boot.position) < .49f)
         {
             target.TakeDamage(target.Health, Vector2.right * 8);
             body.linearVelocity = new Vector2(5, 5);
@@ -130,7 +139,7 @@ public class RopeSwing : BaseAbility
 
     void LateUpdate()
     {
-        if (!target.gameObject.activeSelf && Time.time >= retryAt &&
+        if (!routeRope && !target.gameObject.activeSelf && Time.time >= retryAt &&
             Mathf.Abs(body.position.x - target.transform.position.x) > 2) target.ResetEncounter();
         Vector2 end = Grip;
         Vector2 line = end - Pivot;
@@ -141,7 +150,7 @@ public class RopeSwing : BaseAbility
 
     void OnGUI()
     {
-        if (Time.timeScale == 0 || (!attached && !InReach)) return;
+        if (routeRope || Time.timeScale == 0 || (!attached && !InReach)) return;
         GUI.Box(new Rect(Screen.width / 2f - 150, Screen.height - 78, 300, 32),
             attached ? (kickQueued ? "Kick ready" : "A / D   Swing      Left click   Kick") : "Jump + hold E   /   Grab rope");
     }
